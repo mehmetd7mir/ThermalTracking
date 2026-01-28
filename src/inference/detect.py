@@ -1,49 +1,22 @@
-"""
-ThermalTracking - Inference Module
-===================================
-Thermal görüntü/video üzerinde YOLOv8 ile nesne tespiti yapar.
-
-Kullanım:
-    python detect.py --source video.mp4 --weights best.pt
-    python detect.py --source image.jpg --weights best.pt
-    python detect.py --source 0  # Webcam
-"""
-
 import argparse
 from pathlib import Path
 from ultralytics import YOLO
 
 
 def run_detection(
-    source: str,
-    weights: str = "best.pt",
-    conf: float = 0.25,
-    save: bool = True,
-    show: bool = False,
-    project: str = "runs/detect",
-    name: str = "exp"
+    source,
+    weights="best.pt",
+    conf=0.25,
+    save=True,
+    show=False,
+    project="runs/detect",
+    name="exp"
 ):
-    """
-    YOLOv8 ile nesne tespiti yapar.
-    
-    Args:
-        source: Görüntü/video dosyası veya webcam (0)
-        weights: Model ağırlık dosyası (.pt)
-        conf: Minimum confidence threshold
-        save: Sonuçları kaydet
-        show: Sonuçları ekranda göster
-        project: Sonuçların kaydedileceği klasör
-        name: Çalışma adı
-    
-    Returns:
-        results: YOLO sonuçları
-    """
-    # Model yükle
-    print(f"📦 Model yükleniyor: {weights}")
+    print(f"Model yükleniyor: {weights}")
     model = YOLO(weights)
     
     # Tespit yap
-    print(f"🔍 Tespit başlıyor: {source}")
+    print(f"Tespit ediliyor: {source}")
     results = model.predict(
         source=source,
         conf=conf,
@@ -54,12 +27,13 @@ def run_detection(
     )
     
     # İstatistikler
+    # TODO: add more robust stats later
     total_detections = sum(len(r.boxes) for r in results)
-    print(f"✅ Tespit tamamlandı!")
-    print(f"   Toplam tespit: {total_detections}")
+    print(f"Tamamlandı!")
+    print(f"Toplam tespit: {total_detections}")
     
     if save:
-        print(f"   Sonuçlar: {project}/{name}/")
+        print(f"Sonuçlar kaydedildi: {project}/{name}/")
     
     return results
 
