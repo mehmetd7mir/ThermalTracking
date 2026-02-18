@@ -1,9 +1,28 @@
-# ThermalTracking - Gradio Web Demo
-# Thermal görüntü tespiti
+"""
+ThermalTracking - Gradio Web Demo
+==================================
+Interaktif web arayüzü ile thermal görüntü tespiti.
+
+Özellikler:
+- Görüntü/Video yükleme
+- Real-time detection
+- Tehdit seviyesi gösterimi
+- İstatistik dashboard
+
+Kullanım:
+    python app.py
+    # Browser'da http://localhost:7860 aç
+
+Hugging Face Deployment:
+    1. https://huggingface.co/spaces adresinden yeni Space oluştur
+    2. Bu dosyayı app.py olarak yükle
+    3. requirements.txt ekle
+"""
 
 import os
 import tempfile
 from pathlib import Path
+from typing import Optional, Tuple, Dict, Any, List
 import numpy as np
 
 try:
@@ -45,10 +64,20 @@ def load_model(weights: str = "best.pt"):
 
 def process_image(
     image: np.ndarray,
-    confidence=0.25,
-    model_path="best.pt"
-):
-    # Process a single image
+    confidence: float = 0.25,
+    model_path: str = "best.pt"
+) -> Tuple[np.ndarray, Dict[str, Any]]:
+    """
+    Tek bir görüntüyü işle.
+    
+    Args:
+        image: Input image
+        confidence: Confidence threshold
+        model_path: Model weights
+    
+    Returns:
+        (annotated_image, statistics)
+    """
     model = load_model(model_path)
     
     # Inference
@@ -91,11 +120,23 @@ def process_image(
 
 
 def process_video(
-    video_path,
-    confidence=0.25,
-    model_path="best.pt",
-    max_frames=300
-):
+    video_path: str,
+    confidence: float = 0.25,
+    model_path: str = "best.pt",
+    max_frames: int = 300  # Limit for demo
+) -> Tuple[str, Dict[str, Any]]:
+    """
+    Process video file frame by frame.
+    
+    Args:
+        video_path: Input video path
+        confidence: Confidence threshold
+        model_path: Model weights
+        max_frames: Maximum frames to process
+    
+    Returns:
+        (output_video_path, statistics)
+    """
     model = load_model(model_path)
     
     cap = cv2.VideoCapture(video_path)
@@ -156,7 +197,7 @@ def process_video(
     return output_path, stats
 
 
-def create_stats_html(stats):
+def create_stats_html(stats: Dict[str, Any]) -> str:
     """Format statistics as HTML for display."""
     if "error" in stats:
         return f"<div style='color: red;'>[ERROR] {stats['error']}</div>"
@@ -210,9 +251,17 @@ def video_interface(video, confidence):
     return output_path, stats_html
 
 
-def create_demo():
+def create_demo() -> gr.Blocks:
+    """Create the Gradio demo interface."""
     
-    with gr.Blocks(title="ThermalTracking") as demo:
+    with gr.Blocks(
+        title="ThermalTracking",
+        theme=gr.themes.Soft(),
+        css="""
+        .gradio-container { max-width: 1200px; margin: auto; }
+        .gr-button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        """
+    ) as demo:
         
         gr.Markdown("""
         # ThermalTracking
@@ -314,7 +363,8 @@ if __name__ == "__main__":
     
     demo = create_demo()
     demo.launch(
-        server_name="127.0.0.1",
+        server_name="0.0.0.0",
         server_port=7860,
-        share=False
+        share=False,  # set True for public link
+        show_error=True
     )
