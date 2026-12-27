@@ -1,28 +1,20 @@
 """
-ThermalTracking - CuPy GPU Preprocessing Module
-================================================
+GPU Preprocessing with CuPy
+----------------------------
 GPU üzerinde görüntü ön işleme.
 
-CuPy = NumPy'ın GPU versiyonu
-- 10-100x hızlı (büyük görüntülerde)
-- CUDA kernel yazmadan GPU kullanımı
+CuPy = NumPy ama GPU'da çalışıyor, 10-100x hızlı olabiliyor.
+# cupy is like numpy but on gpu, very cool library
 
 Özellikler:
 - GPU-accelerated normalization
 - GPU-accelerated resize
-- GPU-accelerated color conversion
+- Grayscale conversion
 - Batch processing
 
 Kurulum:
-    pip install cupy-cuda11x  # CUDA 11.x için
-    # veya
-    pip install cupy-cuda12x  # CUDA 12.x için
-
-Kullanım:
-    from gpu_preprocessing import GPUPreprocessor
-    
-    preprocessor = GPUPreprocessor()
-    processed = preprocessor.preprocess(image)
+    pip install cupy-cuda11x  # CUDA 11.x
+    pip install cupy-cuda12x  # CUDA 12.x
 """
 
 import time
@@ -222,7 +214,8 @@ class GPUPreprocessor:
         # GPU'ya transfer
         img = self.to_gpu(image) if self.use_gpu else image
         
-        # 1. Resize (şimdilik CPU'da, çünkü küçük operasyon)
+        # 1. Resize (cpu'da yapıyoruz çünkü cupy resize bazen sorunlu)
+        # TODO: cupy resize'ı düzelt, şimdilik cv2 yeterli
         import cv2
         img_cpu = self.to_cpu(img) if self.use_gpu else img
         resized = cv2.resize(img_cpu, target_size)
@@ -264,7 +257,7 @@ class GPUPreprocessor:
 
 
 def benchmark_gpu_vs_cpu(image: np.ndarray, iterations: int = 100):
-    """GPU vs CPU preprocessing benchmark."""
+    """GPU vs CPU benchmark - for presentation slides"""
     
     print("\n" + "=" * 50)
     print("🔬 GPU vs CPU Benchmark")

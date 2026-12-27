@@ -1,25 +1,16 @@
 """
-ThermalTracking - Threat Classification Module
-===============================================
+Threat Classification
+======================
 Tespit edilen nesneleri tehdit seviyesine göre sınıflandırır.
 
 Tehdit Seviyeleri:
-- HIGH (🔴): Acil müdahale gerektirir
-- MEDIUM (🟡): İzleme gerektirir
-- LOW (🟢): Normal aktivite
+- HIGH: Acil müdahale
+- MEDIUM: İzleme
+- LOW: Normal
 
-Faktörler:
-- Nesne sınıfı (drone > helicopter > plane > bird)
-- Hız (hızlı = tehlikeli)
-- Mesafe (yakın = tehlikeli)
-- Hareket paterni (düzensiz = şüpheli)
-
-Kullanım:
-    from threat_classifier import ThreatClassifier
-    
-    classifier = ThreatClassifier()
-    threat = classifier.classify(detection, velocity, distance)
-    print(threat.level, threat.score, threat.action)
+Faktörler: nesne sınıfı, hız, mesafe, hareket paterni
+# these scores are based on our research, drone is most dangerous
+# TODO: add night/day factor? thermal works same but maybe useful
 """
 
 from dataclasses import dataclass
@@ -51,7 +42,6 @@ class ThreatAssessment:
 class ThreatClassifier:
     """
     Threat classification engine.
-    
     Nesne tespitlerini analiz ederek tehdit seviyesi belirler.
     """
     

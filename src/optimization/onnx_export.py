@@ -1,19 +1,10 @@
 """
-ONNX Export Module
--------------------
-Export YOLO model to ONNX format for cross platform inference.
+ONNX Export
+-----------
+Export YOLO model to ONNX for cross platform use.
 
-ONNX (Open Neural Network Exchange) is a open format
-that works on many platforms:
-    - Windows, Linux, Mac
-    - CPU, GPU  
-    - Mobile devices
-    - Edge devices like Raspberry Pi
-
-Why use ONNX:
-    - Faster than PyTorch on CPU
-    - Works without PyTorch installed
-    - Smaller deployment size
+ONNX works on Windows, Linux, Mac, even mobile and Raspberry Pi.
+# its slower than TensorRT but works everywhere which is nice
 
 Author: Mehmet Demir
 """
@@ -27,15 +18,8 @@ import numpy as np
 
 class ONNXExporter:
     """
-    Export YOLO model to ONNX format.
-    
-    Example:
-        exporter = ONNXExporter("best.pt")
-        onnx_path = exporter.export()
-        
-        # use with onnxruntime
-        import onnxruntime as ort
-        session = ort.InferenceSession(onnx_path)
+    Export YOLO to ONNX format.
+    # ultralytics handles all the hard work, we just call export()
     """
     
     def __init__(self, model_path: str):
@@ -150,14 +134,8 @@ class ONNXExporter:
 
 class ONNXInference:
     """
-    Run inference using ONNX Runtime.
-    
-    This dont need PyTorch or ultralytics installed.
-    Just onnxruntime package.
-    
-    Example:
-        inferencer = ONNXInference("model.onnx")
-        boxes, scores, classes = inferencer.predict(image)
+    Run inference with ONNX Runtime.
+    Doesn't need PyTorch installed, just onnxruntime.
     """
     
     def __init__(

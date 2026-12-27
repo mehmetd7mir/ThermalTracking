@@ -1,13 +1,15 @@
 """
-Line Counter Module for ThermalTracking
-----------------------------------------
-This module count objects that crossing a virtual line.
-You can use it for counting drones entering or leaving area.
+Line Counter
+-------------
+Count objects crossing a virtual line on the frame.
+Usefull for counting drones entering/leaving an area.
 
 How it works:
-    1. Define a line with start and end points
+    1. Define line with start and end point
     2. Track object centers
-    3. When center cross the line, increment counter
+    3. When center crosses line, count it
+
+# i used cross product method from stackoverflow to detect crossing
 
 Author: Mehmet Demir
 Last update: February 2026
@@ -89,19 +91,15 @@ class LineCounter:
     
     def _get_line_side(self, point: Tuple[float, float]) -> float:
         """
-        Determine which side of line the point is on.
-        
-        Uses cross product to find side.
-        Returns positive or negative value depending on side.
+        Which side of line is the point on?
+        Uses cross product trick (from linear algebra)
+        positive = left side, negative = right side
         """
         x, y = point
         x1, y1 = self.line_start
         x2, y2 = self.line_end
         
-        # cross product formula
-        # if result > 0: point is on left side
-        # if result < 0: point is on right side
-        # if result = 0: point is on the line
+        # cross product formula - if signs change, point crossed the line
         cross = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
         
         return cross
@@ -253,9 +251,9 @@ class LineCounter:
 
 class MultiLineCounter:
     """
-    Handle multiple counting lines at once.
-    
-    Usefull when you have multiple entry/exit points.
+    Handle multiple counting lines.
+    For when you have multiple gates/entry points.
+    # TODO: maybe add per-line color for visualization
     """
     
     def __init__(self):

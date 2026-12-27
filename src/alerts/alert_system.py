@@ -1,18 +1,18 @@
 """
-Alert System Module
---------------------
-Send notifications when threats are detected.
+Alert System for ThermalTracking
+---------------------------------
+Send notifications when threats detected.
 
-Supported channels:
-    - Telegram
-    - Webhook (Slack, Discord, custom)
+Supports:
+    - Telegram bot messages
+    - Webhook (Slack, Discord etc)
     - Email (SMTP)
-    - Audio alarm (local beep)
+    - Audio alarm (beep)
 
 How to use:
     alert = AlertSystem()
     alert.add_telegram(token="...", chat_id="...")
-    alert.send("Drone detected in restricted area!")
+    alert.send("Drone detected!")
 
 Author: Mehmet Demir
 """
@@ -23,13 +23,12 @@ import threading
 from typing import Optional, List, Dict, Any, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
-from abc import ABC, abstractmethod
 import queue
 
 
 @dataclass
 class AlertMessage:
-    """Container for alert message"""
+    """alert message container"""
     level: str  # 'info', 'warning', 'critical'
     title: str
     message: str
@@ -47,52 +46,34 @@ class AlertMessage:
         }
 
 
-class AlertChannel(ABC):
-    """Base class for alert channels"""
-    
-    @abstractmethod
-    def send(self, alert: AlertMessage) -> bool:
-        """Send alert through this channel. Return True if success."""
-        pass
-    
-    @abstractmethod
-    def test(self) -> bool:
-        """Test if channel is working."""
-        pass
+# ---- Channel classes ----
+# each channel knows how to send alert in its own way
+# no abstract base class needed, just implement send() and test()
 
-
-class TelegramChannel(AlertChannel):
+class TelegramChannel:
     """
-    Send alerts to Telegram chat.
+    Send alerts to Telegram.
     
-    To setup:
-        1. Create bot with @BotFather
-        2. Get token from BotFather
-        3. Start chat with your bot
-        4. Get chat_id from https://api.telegram.org/bot<TOKEN>/getUpdates
+    Setup:
+        1. Create bot with @BotFather on telegram
+        2. Get token
+        3. Get chat_id from /getUpdates endpoint
     """
     
     def __init__(self, token: str, chat_id: str):
-        """
-        Initialize telegram channel.
-        
-        Args:
-            token: bot token from BotFather
-            chat_id: chat id to send messages to
-        """
         self.token = token
         self.chat_id = chat_id
         self.base_url = f"https://api.telegram.org/bot{token}"
     
     def send(self, alert: AlertMessage) -> bool:
-        """Send message to telegram."""
+        """send message to telegram chat"""
         try:
             import requests
         except ImportError:
-            print("requests package needed for telegram. Install: pip install requests")
+            print("requests package needed for telegram. pip install requests")
             return False
         
-        # format message
+        # format message with level indicator
         level_emoji = {
             "info": "i",
             "warning": "!",
@@ -107,7 +88,6 @@ class TelegramChannel(AlertChannel):
             for key, value in alert.data.items():
                 text += f"  {key}: {value}\n"
         
-        # send request
         url = f"{self.base_url}/sendMessage"
         payload = {
             "chat_id": self.chat_id,
@@ -123,7 +103,7 @@ class TelegramChannel(AlertChannel):
             return False
     
     def test(self) -> bool:
-        """Send test message."""
+        """send test message"""
         test_alert = AlertMessage(
             level="info",
             title="Test Alert",
@@ -132,7 +112,7 @@ class TelegramChannel(AlertChannel):
         return self.send(test_alert)
     
     def send_image(self, image_path: str, caption: str = "") -> bool:
-        """Send image to telegram."""
+        """send image to telegram (for sending detection screenshots)"""
         try:
             import requests
         except ImportError:
@@ -151,41 +131,26 @@ class TelegramChannel(AlertChannel):
             return False
 
 
-class WebhookChannel(AlertChannel):
+class WebhookChannel:
     """
-    Send alerts to webhook URL.
-    
-    Works with Slack, Discord, custom endpoints.
-    Sends JSON POST request.
+    Send alerts to any webhook URL.
+    Works with Slack, Discord, or custom server.
     """
     
-    def __init__(
-        self,
-        url: str,
-        headers: Optional[Dict[str, str]] = None,
-        format_func: Optional[Callable] = None
-    ):
-        """
-        Initialize webhook.
-        
-        Args:
-            url: webhook URL
-            headers: optional HTTP headers
-            format_func: optional function to format message
-        """
+    def __init__(self, url: str, headers: Optional[Dict[str, str]] = None,
+                 format_func: Optional[Callable] = None):
         self.url = url
         self.headers = headers or {"Content-Type": "application/json"}
         self.format_func = format_func
     
     def send(self, alert: AlertMessage) -> bool:
-        """Send alert to webhook."""
+        """send alert as JSON POST request"""
         try:
             import requests
         except ImportError:
             print("requests package needed")
             return False
         
-        # format payload
         if self.format_func:
             payload = self.format_func(alert)
         else:
@@ -193,10 +158,8 @@ class WebhookChannel(AlertChannel):
         
         try:
             response = requests.post(
-                self.url,
-                json=payload,
-                headers=self.headers,
-                timeout=10
+                self.url, json=payload,
+                headers=self.headers, timeout=10
             )
             return response.status_code in [200, 201, 204]
         except Exception as e:
@@ -204,34 +167,26 @@ class WebhookChannel(AlertChannel):
             return False
     
     def test(self) -> bool:
-        """Test webhook connection."""
         test_alert = AlertMessage(
-            level="info",
-            title="Webhook Test",
+            level="info", title="Webhook Test",
             message="Testing connection from ThermalTracking"
         )
         return self.send(test_alert)
 
 
 class SlackChannel(WebhookChannel):
-    """
-    Slack specific webhook channel.
-    
-    Uses Slack message format with blocks.
-    """
+    """Slack webhook - formats message with slack blocks"""
     
     def __init__(self, webhook_url: str):
         super().__init__(webhook_url)
         self.format_func = self._format_slack
     
     def _format_slack(self, alert: AlertMessage) -> Dict:
-        """Format for Slack incoming webhook."""
         color_map = {
             "info": "#36a64f",
             "warning": "#ff9800",
             "critical": "#f44336"
         }
-        
         return {
             "attachments": [{
                 "color": color_map.get(alert.level, "#808080"),
@@ -247,20 +202,18 @@ class SlackChannel(WebhookChannel):
 
 
 class DiscordChannel(WebhookChannel):
-    """Discord webhook channel."""
+    """Discord webhook channel"""
     
     def __init__(self, webhook_url: str):
         super().__init__(webhook_url)
         self.format_func = self._format_discord
     
     def _format_discord(self, alert: AlertMessage) -> Dict:
-        """Format for Discord webhook."""
         color_map = {
             "info": 0x36a64f,
             "warning": 0xff9800,
             "critical": 0xf44336
         }
-        
         return {
             "embeds": [{
                 "title": alert.title,
@@ -275,23 +228,15 @@ class DiscordChannel(WebhookChannel):
         }
 
 
-class EmailChannel(AlertChannel):
+class EmailChannel:
     """
-    Send alerts via email.
-    
-    Uses SMTP to send emails.
+    Send alerts via email using SMTP.
+    # TODO: maybe add gmail oauth support later? smtp password is annoying
     """
     
-    def __init__(
-        self,
-        smtp_host: str,
-        smtp_port: int,
-        username: str,
-        password: str,
-        from_addr: str,
-        to_addrs: List[str],
-        use_tls: bool = True
-    ):
+    def __init__(self, smtp_host: str, smtp_port: int, username: str,
+                 password: str, from_addr: str, to_addrs: List[str],
+                 use_tls: bool = True):
         self.smtp_host = smtp_host
         self.smtp_port = smtp_port
         self.username = username
@@ -301,7 +246,7 @@ class EmailChannel(AlertChannel):
         self.use_tls = use_tls
     
     def send(self, alert: AlertMessage) -> bool:
-        """Send email alert."""
+        """send email alert"""
         import smtplib
         from email.mime.text import MIMEText
         from email.mime.multipart import MIMEMultipart
@@ -319,7 +264,6 @@ class EmailChannel(AlertChannel):
                     body += f"  {k}: {v}\n"
             
             body += f"\nTimestamp: {datetime.fromtimestamp(alert.timestamp)}"
-            
             msg.attach(MIMEText(body, "plain"))
             
             if self.use_tls:
@@ -331,7 +275,6 @@ class EmailChannel(AlertChannel):
             server.login(self.username, self.password)
             server.sendmail(self.from_addr, self.to_addrs, msg.as_string())
             server.quit()
-            
             return True
             
         except Exception as e:
@@ -340,32 +283,25 @@ class EmailChannel(AlertChannel):
     
     def test(self) -> bool:
         test_alert = AlertMessage(
-            level="info",
-            title="Email Test",
+            level="info", title="Email Test",
             message="Testing email from ThermalTracking"
         )
         return self.send(test_alert)
 
 
-class AudioChannel(AlertChannel):
+class AudioChannel:
     """
-    Play audio alarm locally.
-    
-    Simple beep or sound file playback.
+    Play sound alarm on local machine.
+    Simple beep or custom sound file.
+    # not sure if this works on all OS, tested only on windows and ubuntu
     """
     
     def __init__(self, sound_file: Optional[str] = None):
-        """
-        Args:
-            sound_file: path to audio file or None for system beep
-        """
         self.sound_file = sound_file
     
     def send(self, alert: AlertMessage) -> bool:
-        """Play alert sound."""
         try:
             if self.sound_file:
-                # try to play file using playsound or pygame
                 try:
                     from playsound import playsound
                     playsound(self.sound_file)
@@ -381,11 +317,9 @@ class AudioChannel(AlertChannel):
                 duration = 500 if alert.level == "critical" else 200
                 winsound.Beep(frequency, duration)
             else:
-                # unix beep
                 print("\a", end="", flush=True)
             
             return True
-            
         except Exception as e:
             print(f"Audio error: {e}")
             return False
@@ -396,14 +330,13 @@ class AudioChannel(AlertChannel):
 
 class AlertSystem:
     """
-    Main alert system that manage multiple channels.
+    Main alert system - manages multiple notification channels.
     
-    Example:
+    Usage:
         alerts = AlertSystem()
         alerts.add_telegram("token", "chat_id")
         alerts.add_webhook("https://hooks.slack.com/...")
         
-        # send alert
         alerts.send(
             level="critical",
             title="Drone Detected",
@@ -414,106 +347,78 @@ class AlertSystem:
     
     def __init__(self, async_mode: bool = True):
         """
-        Initialize alert system.
-        
-        Args:
-            async_mode: if True, send alerts in background thread
+        async_mode: if True, alerts sent in background thread (non-blocking)
         """
-        self.channels: Dict[str, AlertChannel] = {}
+        self.channels: Dict[str, object] = {}  # channel name -> channel object
         self.async_mode = async_mode
         self.alert_history: List[AlertMessage] = []
         self.max_history = 1000
         
-        # rate limiting
-        self.min_interval = 1.0  # seconds between same alerts
+        # rate limiting - dont spam same alert
+        self.min_interval = 1.0  # seconds between alerts
         self.last_alert_time = 0.0
         
-        # async queue
+        # background thread for async sending
         if async_mode:
             self.alert_queue: queue.Queue = queue.Queue()
             self.worker_thread = threading.Thread(
-                target=self._worker,
-                daemon=True
+                target=self._worker, daemon=True
             )
             self.worker_thread.start()
     
-    def add_channel(self, name: str, channel: AlertChannel):
-        """Add alert channel."""
+    def add_channel(self, name: str, channel):
+        """add any channel object that has send() method"""
         self.channels[name] = channel
     
     def add_telegram(self, token: str, chat_id: str, name: str = "telegram"):
-        """Add telegram channel."""
         self.channels[name] = TelegramChannel(token, chat_id)
     
     def add_webhook(self, url: str, name: str = "webhook"):
-        """Add generic webhook."""
         self.channels[name] = WebhookChannel(url)
     
     def add_slack(self, webhook_url: str, name: str = "slack"):
-        """Add Slack webhook."""
         self.channels[name] = SlackChannel(webhook_url)
     
     def add_discord(self, webhook_url: str, name: str = "discord"):
-        """Add Discord webhook."""
         self.channels[name] = DiscordChannel(webhook_url)
     
     def remove_channel(self, name: str):
-        """Remove channel."""
         if name in self.channels:
             del self.channels[name]
     
-    def send(
-        self,
-        level: str,
-        title: str,
-        message: str,
-        data: Optional[Dict] = None,
-        channels: Optional[List[str]] = None
-    ) -> bool:
+    def send(self, level: str, title: str, message: str,
+             data: Optional[Dict] = None,
+             channels: Optional[List[str]] = None) -> bool:
         """
         Send alert to all or specific channels.
-        
-        Args:
-            level: 'info', 'warning', or 'critical'
-            title: alert title
-            message: alert body
-            data: additional data dict
-            channels: specific channels to use (all if None)
-        
-        Returns:
-            True if at least one channel succeeded
+        Returns True if at least one channel worked.
         """
-        # rate limiting
+        # rate limiting check
         now = time.time()
         if now - self.last_alert_time < self.min_interval:
             return False
         self.last_alert_time = now
         
         alert = AlertMessage(
-            level=level,
-            title=title,
-            message=message,
-            data=data or {}
+            level=level, title=title,
+            message=message, data=data or {}
         )
         
-        # add to history
+        # save to history
         self.alert_history.append(alert)
         if len(self.alert_history) > self.max_history:
             self.alert_history.pop(0)
         
-        # determine which channels to use
         target_channels = channels or list(self.channels.keys())
         
         if self.async_mode:
-            # queue for background processing
             self.alert_queue.put((alert, target_channels))
             return True
         else:
-            # send synchronously
             return self._send_sync(alert, target_channels)
     
     def _send_sync(self, alert: AlertMessage, channel_names: List[str]) -> bool:
-        """Send alert synchronously."""
+        """send to all channels one by one"""
         success = False
         for name in channel_names:
             if name in self.channels:
@@ -525,7 +430,7 @@ class AlertSystem:
         return success
     
     def _worker(self):
-        """Background worker for async alerts."""
+        """background worker thread for async alerts"""
         while True:
             try:
                 alert, channels = self.alert_queue.get()
@@ -535,7 +440,7 @@ class AlertSystem:
                 print(f"Alert worker error: {e}")
     
     def test_all(self) -> Dict[str, bool]:
-        """Test all channels."""
+        """test all channels, returns {name: True/False}"""
         results = {}
         for name, channel in self.channels.items():
             try:
@@ -546,19 +451,15 @@ class AlertSystem:
         return results
     
     def get_history(self, count: int = 10) -> List[Dict]:
-        """Get recent alert history."""
+        """get recent alert history"""
         recent = self.alert_history[-count:]
         return [a.to_dict() for a in recent]
 
 
-# helper function for quick alerts
-def send_telegram_alert(
-    token: str,
-    chat_id: str,
-    message: str,
-    title: str = "Alert"
-) -> bool:
-    """Quick function to send telegram alert."""
+# quick helper function
+def send_telegram_alert(token: str, chat_id: str, message: str,
+                        title: str = "Alert") -> bool:
+    """quick function to send one telegram alert without setting up full system"""
     channel = TelegramChannel(token, chat_id)
     alert = AlertMessage(level="warning", title=title, message=message)
     return channel.send(alert)
@@ -566,10 +467,10 @@ def send_telegram_alert(
 
 # test
 if __name__ == "__main__":
-    # create alert system
+    # create alert system (sync mode for testing)
     alerts = AlertSystem(async_mode=False)
     
-    # add test webhook (httpbin for testing)
+    # add test webhook (httpbin echoes back our request)
     alerts.add_webhook("https://httpbin.org/post", name="test")
     
     # send test alert

@@ -1,20 +1,17 @@
 """
-TensorRT Export Module
------------------------
+TensorRT Export
+----------------
 Export YOLO model to TensorRT for faster inference.
 
-TensorRT is NVIDIA's optimizer that can make model
-run 3-5x faster on NVIDIA GPUs.
+TensorRT makes model 3-5x faster on NVIDIA GPUs.
+# i was surprised how much faster it is actually
 
-Supported precisions:
-    - FP32: full precision, most accurate
-    - FP16: half precision, 2x faster, minimal accuracy loss
-    - INT8: 8-bit integer, fastest but needs calibration
+Precisions:
+    - FP32: full precision
+    - FP16: half precision, 2x faster
+    - INT8: fastest but needs calibration data
 
-Requirements:
-    - NVIDIA GPU with CUDA
-    - TensorRT installed
-    - OR just use ultralytics export (handles everything)
+# NOTE: engine file is GPU-specific! if you change GPU, re-export
 
 Author: Mehmet Demir
 """
@@ -27,17 +24,8 @@ import time
 
 class TensorRTExporter:
     """
-    Export YOLO model to TensorRT engine.
-    
-    The engine file is optimized for specific GPU.
-    If you change GPU, you need re-export.
-    
-    Example:
-        exporter = TensorRTExporter("best.pt")
-        engine_path = exporter.export(precision="fp16")
-        
-        # then use engine for inference
-        model = YOLO(engine_path)
+    Export YOLO to TensorRT engine file.
+    Engine is optimized for specific GPU so if you change GPU, re-export.
     """
     
     def __init__(self, model_path: str):
@@ -141,9 +129,7 @@ class TensorRTExporter:
         warmup: int = 10
     ) -> Dict[str, float]:
         """
-        Benchmark the exported engine.
-        
-        Compare with original PyTorch model.
+        Compare TensorRT vs PyTorch speed.
         """
         import numpy as np
         
@@ -204,9 +190,8 @@ class TensorRTExporter:
 
 class TensorRTInference:
     """
-    Helper class for running inference with TensorRT engine.
-    
-    This is basically thin wrapper around YOLO with engine.
+    Thin wrapper for running inference with TensorRT engine.
+    # basically just loads the engine and calls predict
     """
     
     def __init__(self, engine_path: str):

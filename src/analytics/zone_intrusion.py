@@ -1,14 +1,12 @@
 """
-Zone Intrusion Detection Module
---------------------------------
-Detect when objects enter or exit defined zones (polygons).
+Zone Intrusion Detection
+-------------------------
+Detect when objects enter/exit defined polygon zones.
 
-This is usefull for:
-    - No-fly zone monitoring
-    - Restricted area protection
-    - Perimeter security
+Usefull for no-fly zone monitoring and perimeter security.
 
-The module use ray casting algorithm to check if point inside polygon.
+Uses ray casting algorithm to check if point is inside polygon.
+# found ray casting explanation on geeksforgeeks, very helpfull
 
 Author: Mehmet Demir
 """
@@ -33,10 +31,9 @@ class IntrusionEvent:
 
 class Zone:
     """
-    Represent a single zone defined by polygon vertices.
-    
-    The polygon should be convex for best results.
-    Points should be in clockwise or counter-clockwise order.
+    Single zone defined by polygon vertices.
+    # polygon should be convex for best results
+    # concave polygons might have edge cases but for rectangles its fine
     """
     
     def __init__(
@@ -70,13 +67,10 @@ class Zone:
     
     def _point_in_polygon(self, x: float, y: float) -> bool:
         """
-        Check if point inside polygon using ray casting.
-        
-        The algorithm cast a ray from point to infinity
-        and count how many times it cross polygon edges.
-        If odd number of crossings, point is inside.
+        Ray casting - cast ray from point to infinity,
+        count edge crossings. Odd = inside, even = outside.
         """
-        # first check bounding box for quick reject
+        # quick bounding box check first (saves time for points far away)
         if x < self.bbox[0] or x > self.bbox[2]:
             return False
         if y < self.bbox[1] or y > self.bbox[3]:
@@ -145,21 +139,7 @@ class Zone:
 
 class ZoneIntrusion:
     """
-    Monitor multiple zones for intrusion events.
-    
-    Example:
-        detector = ZoneIntrusion()
-        
-        # add restricted zone
-        detector.add_zone(
-            name="helipad",
-            vertices=[(100, 100), (200, 100), (200, 200), (100, 200)]
-        )
-        
-        # check each detection
-        events = detector.check(track_id, position, class_name)
-        for event in events:
-            print(f"Alert! {event.event_type} in zone {event.zone_name}")
+    Monitor multiple zones at once.
     """
     
     def __init__(self):

@@ -1,18 +1,16 @@
 """
-Real-time Dashboard for ThermalTracking
------------------------------------------
-Streamlit based dashboard for monitoring and visualization.
+Dashboard for ThermalTracking
+------------------------------
+Streamlit based monitoring dashboard.
+# streamlit is really easy for dashboards, learned from youtube tutorial
 
 Features:
-    - Live video feed with detections
-    - Real-time statistics
+    - Real-time stats
     - Detection history
-    - Zone visualization
     - Alert log
 
-Run with:
-    streamlit run dashboard.py
-    
+Run: streamlit run dashboard.py
+
 Author: Mehmet Demir
 """
 

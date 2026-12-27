@@ -1,5 +1,6 @@
 """
 ThermalTracking - Object Tracking
+# bytetrack is alternative but botsort gives better results in our tests
 """
 
 import argparse
@@ -17,6 +18,7 @@ class ThermalTracker:
     """
     BoTSORT tabanlı multi-object tracker.
     Thermal görüntülerde hava araçlarını takip eder.
+    # botsort vs bytetrack: botsort has re-id feature which is better
     """
     
     def __init__(

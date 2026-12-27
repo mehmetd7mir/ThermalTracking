@@ -1,18 +1,16 @@
 """
-C++ Extensions Wrapper Module
-------------------------------
-Python wrapper for C++ performance extensions.
+C++ Extensions Wrapper
+-----------------------
+Python wrapper for fast C++ implementations.
+If C++ not built, falls back to pure Python (slower but works).
 
-This module provide Python interface to fast C++ implementations.
-If C++ extensions not built, it falls back to pure Python.
+Extensions:
+    - nms: Fast Non-Maximum Suppression
+    - iou: Vectorized IoU calculation
+    - kalman: Kalman filter
 
-Extensions included:
-    - nms_cpp: Fast Non-Maximum Suppression
-    - iou_cpp: Vectorized IoU calculation
-    - kalman_cpp: High performance Kalman filter
-
-Build with:
-    python setup.py build_ext --inplace
+# cpp extensions only work on linux with gcc, not tested on mac
+# build: cd cpp_extensions && python setup.py build_ext --inplace
 
 Author: Mehmet Demir
 """
@@ -42,6 +40,8 @@ def nms(
     Non-Maximum Suppression.
     
     Remove overlapping boxes based on IoU threshold.
+    # nms removes duplicate detections
+    # yolo already does this internally but sometimes we need custom thresholds.
     
     Args:
         boxes: Nx4 array of [x1, y1, x2, y2]
@@ -59,12 +59,9 @@ def nms(
         return _nms_python(boxes, scores, iou_threshold)
 
 
-def _nms_python(
-    boxes: np.ndarray,
-    scores: np.ndarray,
-    iou_threshold: float
-) -> np.ndarray:
-    """Pure Python NMS implementation."""
+def _nms_python(boxes: np.ndarray, scores: np.ndarray,
+                iou_threshold: float) -> np.ndarray:
+    """Pure Python NMS - slower but always works."""
     
     if len(boxes) == 0:
         return np.array([], dtype=np.int64)
@@ -188,9 +185,8 @@ def _batch_iou_python(boxes1: np.ndarray, boxes2: np.ndarray) -> np.ndarray:
 class KalmanFilterCpp:
     """
     Kalman Filter for object tracking.
-    
-    Uses C++ implementation if available for speed.
-    State: [x, y, vx, vy] - position and velocity
+    State: [x, y, vx, vy] (position + velocity)
+    # math from 'Kalman and Bayesian Filters in Python' github book
     """
     
     def __init__(self, initial_state: Optional[np.ndarray] = None):

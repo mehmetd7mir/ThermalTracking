@@ -1,15 +1,13 @@
 """
-Trajectory Prediction Module
------------------------------
-Predict future positions of tracked objects.
+Trajectory Prediction
+---------------------
+Predict where objects will go based on their history.
 
-Uses simple linear prediction and also support 
-LSTM model if you want more accuracy.
+Has two methods:
+    - Linear: simple velocity extrapolation (fast)
+    - Polynomial: curve fitting with numpy (more accurate)
 
-The prediction is usefull for:
-    - Collision warning
-    - Intercept calculation
-    - Path forecasting
+# kalman filter would be even better but these are enough for now
 
 Author: Mehmet Demir
 """
@@ -32,21 +30,8 @@ class Prediction:
 
 class TrajectoryPredictor:
     """
-    Predict future object positions based on history.
-    
-    Methods:
-        - Linear: simple velocity based extrapolation
-        - Polynomial: fit polynomial curve to history
-        - Kalman: use kalman filter for prediction
-    
-    Example:
-        predictor = TrajectoryPredictor(method='linear')
-        
-        # update with new positions
-        predictor.update(track_id, position, timestamp)
-        
-        # get prediction
-        future = predictor.predict(track_id, seconds=2.0)
+    Predict future positions from track history.
+    Linear method is fast but polynomial works better for curves.
     """
     
     def __init__(
@@ -109,9 +94,8 @@ class TrajectoryPredictor:
         num_points: int
     ) -> List[Tuple[float, float]]:
         """
-        Linear prediction using last velocity.
-        
-        Simple but fast. Works good for short time horizon.
+        Linear prediction - just uses last velocity.
+        Simple but works good for short time.
         """
         if len(history) < 2:
             return []
@@ -147,9 +131,9 @@ class TrajectoryPredictor:
         degree: int = 2
     ) -> List[Tuple[float, float]]:
         """
-        Polynomial curve fitting prediction.
-        
-        Better for curved trajectories but slower.
+        Polynomial curve fitting - numpy polyfit.
+        Better for curved paths but slower.
+        # degree=2 is usually enough, higher gets noisy
         """
         if len(history) < degree + 1:
             return self._predict_linear(history, horizon_seconds, num_points)
@@ -297,15 +281,12 @@ class TrajectoryPredictor:
         self.histories.clear()
 
 
-def calculate_collision_risk(
-    pred1: Prediction,
-    pred2: Prediction,
-    threshold_distance: float = 50.0
-) -> float:
+def calculate_collision_risk(pred1: Prediction, pred2: Prediction,
+                             threshold_distance: float = 50.0) -> float:
     """
-    Calculate collision risk between two predicted trajectories.
-    
-    Returns value between 0 (no risk) and 1 (certain collision).
+    Simple collision risk check - compare predicted paths.
+    Returns 0 (safe) to 1 (definitely gonna collide).
+    # this is very simplified, real collision avoidance is way more complex
     """
     if pred1 is None or pred2 is None:
         return 0.0

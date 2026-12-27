@@ -1,17 +1,17 @@
 """
-REST API Server for ThermalTracking
--------------------------------------
-FastAPI based API for integration with other systems.
+REST API for ThermalTracking
+------------------------------
+FastAPI server for integration with other systems.
 
 Endpoints:
     POST /detect - detect objects in image
-    POST /stream/start - start video stream processing
-    GET  /tracks - get active tracks
+    POST /stream/start - start video processing
     GET  /stats - get statistics
-    
-Run with:
-    uvicorn api_server:app --reload
-    
+
+Run: uvicorn src.api.api_server:app --reload
+
+# first time using FastAPI, it was actually easier than Flask
+
 Author: Mehmet Demir
 """
 
@@ -122,7 +122,8 @@ if FASTAPI_AVAILABLE:
         lifespan=lifespan
     )
     
-    # add cors
+    # add cors - allow all for now
+    # TODO: restrict origins in production
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -147,11 +148,7 @@ if FASTAPI_AVAILABLE:
     
     @app.post("/detect", response_model=DetectionResponse)
     async def detect_image(file: UploadFile = File(...), confidence: float = 0.25):
-        """
-        Detect objects in uploaded image.
-        
-        Upload image file and get detection results.
-        """
+        """Detect objects in uploaded image file."""
         model = load_model()
         
         # read image
@@ -191,11 +188,7 @@ if FASTAPI_AVAILABLE:
     
     @app.post("/detect/base64", response_model=DetectionResponse)
     async def detect_base64(request: ImageRequest):
-        """
-        Detect objects from base64 encoded image.
-        
-        Send image as base64 string in JSON body.
-        """
+        """Detect from base64 encoded image (for javascript frontend)."""
         model = load_model()
         
         # decode base64
@@ -237,15 +230,8 @@ if FASTAPI_AVAILABLE:
         )
     
     @app.post("/detect/annotated")
-    async def detect_and_annotate(
-        file: UploadFile = File(...),
-        confidence: float = 0.25
-    ):
-        """
-        Detect and return annotated image.
-        
-        Returns image with bounding boxes drawn.
-        """
+    async def detect_and_annotate(file: UploadFile = File(...), confidence: float = 0.25):
+        """Detect and return image with boxes drawn on it."""
         model = load_model()
         
         # read image
@@ -273,11 +259,7 @@ if FASTAPI_AVAILABLE:
     
     @app.post("/stream/start")
     async def start_stream(config: StreamConfig, background_tasks: BackgroundTasks):
-        """
-        Start processing video stream in background.
-        
-        Returns stream_id to track status.
-        """
+        """Start processing video in background, returns stream_id."""
         stream_id = str(uuid.uuid4())[:8]
         
         # initialize stream state

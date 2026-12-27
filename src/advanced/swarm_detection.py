@@ -1,18 +1,12 @@
 """
-Swarm Detection Module
------------------------
-Detect drone swarms and group behavior patterns.
+Swarm Detection
+----------------
+Detect drone swarms (multiple drones flying together).
 
-A swarm is multiple drones flying in coordinated pattern.
-This module detect:
-    - Group clustering (drones flying together)
-    - Formation patterns (line, V shape, grid)
-    - Coordinated movement
+Basically finds groups of drones that are close to each other
+and tries to figure out what formation they are in.
 
-Used for:
-    - Military swarm detection
-    - Airspace monitoring
-    - Threat assessment
+# TODO: maybe add speed-based clustering too? right now only uses distance
 
 Author: Mehmet Demir
 """
@@ -39,18 +33,7 @@ class SwarmGroup:
 class SwarmDetector:
     """
     Detect and analyze drone swarms.
-    
-    Uses DBSCAN-like clustering to find groups of drones
-    then analyzes their formation and movement patterns.
-    
-    Example:
-        detector = SwarmDetector(min_group_size=3)
-        
-        # update with track positions
-        groups = detector.detect(tracks)
-        
-        for group in groups:
-            print(f"Swarm detected: {len(group.member_ids)} drones")
+    Uses distance-based clustering (like dbscan but simpler).
     """
     
     def __init__(
@@ -126,9 +109,8 @@ class SwarmDetector:
         positions: Dict[int, Tuple[float, float]]
     ) -> List[Set[int]]:
         """
-        Cluster tracks using simple distance based method.
-        
-        Similar to DBSCAN but simpler implementation.
+        Simple BFS clustering - group tracks that are near each other.
+        # i tried sklearn DBSCAN first but this was easier to understand
         """
         if len(positions) < self.min_group_size:
             return []
@@ -176,9 +158,8 @@ class SwarmDetector:
         member_positions: List[Tuple[float, float]]
     ) -> str:
         """
-        Analyze formation pattern of group.
-        
-        Returns formation type.
+        Try to identify formation: line, V, grid or just cluster.
+        Uses PCA for line detection (eigenvalue trick from linear algebra class).
         """
         if len(member_positions) < 3:
             return "cluster"
@@ -192,14 +173,13 @@ class SwarmDetector:
         # center the points
         centered = points - center
         
-        # try to fit line (check if points are roughly collinear)
+        # check if points form a line using PCA
+        # if one eigenvalue is much bigger, points are on a line
         if len(points) >= 3:
-            # use PCA to find main axis
             cov = np.cov(centered.T)
             eigenvalues, eigenvectors = np.linalg.eigh(cov)
             
-            # ratio of eigenvalues tells us about shape
-            ratio = eigenvalues[0] / (eigenvalues[1] + 1e-6)
+            ratio = eigenvalues[0] / (eigenvalues[1] + 1e-6)  # small ratio = line shape
             
             if ratio < 0.1:
                 return "line"
@@ -230,10 +210,10 @@ class SwarmDetector:
                         tuple(points[i]), tuple(points[j])
                     ))
             
-            # if distances have low variance, might be grid
+            # low variance in distances = regular spacing = grid maybe
             std = np.std(distances)
             mean = np.mean(distances)
-            if std / mean < 0.3:
+            if std / mean < 0.3:  # not sure about 0.3 threshold, works ok in tests
                 return "grid"
         
         return "cluster"
@@ -359,11 +339,7 @@ class SwarmDetector:
         return frame
     
     def get_threat_level(self, groups: List[SwarmGroup]) -> str:
-        """
-        Assess overall swarm threat level.
-        
-        Returns: 'none', 'low', 'medium', 'high', 'critical'
-        """
+        """assess threat based on swarm size and formation"""
         if not groups:
             return "none"
         

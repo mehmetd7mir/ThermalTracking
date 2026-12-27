@@ -1,13 +1,13 @@
 """
-ThermalTracking - Multi-threaded Video Processing Module
-=========================================================
-Paralel video işleme için multi-threading altyapısı.
+Paralel Video İşleme
+=====================
+Multi-threaded video processing.
+# learned producer-consumer pattern in operating systems class
 
 Özellikler:
-- Producer-Consumer pattern
 - Thread-safe frame queue
-- Paralel inference
-- Real-time video display
+- Paralel inference workers
+- Real-time display
 
 Kullanım:
     python parallel_processor.py --source video.mp4 --workers 4
@@ -127,7 +127,7 @@ class VideoReader(threading.Thread):
         
         cap.release()
         
-        # Sentinel değer (işlem bitti sinyali)
+        # None means 'stop' - like poison pill pattern from OS lecture
         self.frame_queue.put(None)
         print(f"✅ Video Reader tamamlandı: {self.frame_count} frames")
     

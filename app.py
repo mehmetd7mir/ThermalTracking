@@ -1,22 +1,15 @@
 """
 ThermalTracking - Gradio Web Demo
-==================================
-Interaktif web arayüzü ile thermal görüntü tespiti.
+# simple web demo for huggingface spaces, gradio is easy to use
 
 Özellikler:
 - Görüntü/Video yükleme
 - Real-time detection
 - Tehdit seviyesi gösterimi
-- İstatistik dashboard
 
 Kullanım:
     python app.py
     # Browser'da http://localhost:7860 aç
-
-Hugging Face Deployment:
-    1. https://huggingface.co/spaces adresinden yeni Space oluştur
-    2. Bu dosyayı app.py olarak yükle
-    3. requirements.txt ekle
 """
 
 import os

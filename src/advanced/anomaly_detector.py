@@ -1,15 +1,12 @@
 """
-Anomaly Detection Module
--------------------------
-Detect unusual behavior patterns in tracked objects.
+Anomaly Detection
+------------------
+Detect weird behaviour in tracked objects.
 
-Types of anomalies detected:
-    - Loitering: object stays in area too long
-    - Erratic movement: sudden direction changes
-    - Speed anomaly: unusual speed patterns
-    - Path deviation: unexpected trajectory
-
-Uses combination of rule-based and ML approaches.
+Types:
+    - Loitering (staying in same area too long)
+    - Erratic movement (sudden direction changes)
+    - Speed anomaly (going too fast/slow)
 
 Author: Mehmet Demir
 """
@@ -36,9 +33,8 @@ class Anomaly:
 
 class LoiteringDetector:
     """
-    Detect objects that stay in same area too long.
-    
-    Loitering is suspicious behavior in security context.
+    Detect objects staying in same place too long.
+    # loitering is suspicious in security context
     """
     
     def __init__(
@@ -118,10 +114,8 @@ class LoiteringDetector:
 
 class ErraticMovementDetector:
     """
-    Detect sudden direction changes and erratic movement.
-    
-    Normal aircraft follow smooth paths. Erratic movement
-    might indicate malfunction or evasive behavior.
+    Detect sudden direction changes.
+    Normal aircraft fly smooth paths, erratic = suspicious.
     """
     
     def __init__(
@@ -134,8 +128,9 @@ class ErraticMovementDetector:
             angle_threshold: degrees of direction change to count as erratic
             min_speed: minimum speed to consider for direction change
         """
+        # not sure about 90 degree threshold, seems ok from testing
         self.angle_threshold = angle_threshold
-        self.min_speed = min_speed
+        self.min_speed = min_speed  # too slow = cant really judge direction
         
         # store recent directions for each track
         self.track_directions: Dict[int, deque] = {}
@@ -195,12 +190,8 @@ class ErraticMovementDetector:
 
 class SpeedAnomalyDetector:
     """
-    Detect unusual speed patterns.
-    
-    This include:
-    - Speeds too high for aircraft type
-    - Sudden acceleration/deceleration
-    - Hovering (speed near zero)
+    Detect unusual speed: too fast, sudden accel, or hovering.
+    # hovering is important because most birds dont hover
     """
     
     def __init__(
@@ -256,7 +247,7 @@ class SpeedAnomalyDetector:
         # check for sudden acceleration
         if len(speeds) > 0:
             prev_speed = speeds[-1]
-            acceleration = abs(speed - prev_speed)  # simplified
+            acceleration = abs(speed - prev_speed)  # simplified, not real m/s^2 but close enough
             
             if acceleration > self.acceleration_threshold:
                 anomaly = Anomaly(
@@ -301,22 +292,7 @@ class SpeedAnomalyDetector:
 
 class AnomalyDetector:
     """
-    Main anomaly detection class combining multiple detectors.
-    
-    Example:
-        detector = AnomalyDetector()
-        
-        # for each tracked object
-        anomalies = detector.check(
-            track_id=1,
-            position=(100, 200),
-            velocity=(5, 3),
-            class_name="drone",
-            timestamp=time.time()
-        )
-        
-        for anomaly in anomalies:
-            print(f"Anomaly: {anomaly.anomaly_type}")
+    Main class - runs all anomaly checks at once.
     """
     
     def __init__(self):
