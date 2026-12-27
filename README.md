@@ -32,6 +32,32 @@ This project implements a **Data-Centric AI** approach to build a robust aerial 
 
 ---
 
+## Dataset
+
+The cleaned dataset is public on Roboflow Universe: **[MegaSet_Thermal_V1](https://universe.roboflow.com/thermal-tracking/megaset_thermal_v1-advyv)** (about 31k images, 4 classes: bird, drone, helicopter, plane).
+
+It combines public thermal datasets. Their different class names were mapped to these four classes and the labels were cleaned.
+
+### Sources
+
+All Roboflow sources below are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- [EG_fross](https://universe.roboflow.com/bamsteh-vkeu4/eg_fross/dataset/1)
+- [Naming_MyFirstProject](https://universe.roboflow.com/naming-zgbfw/my-first-project-hk5o0/dataset/4)
+- [myfirstprojectuav_detect](https://universe.roboflow.com/myfirstprojectuav/detect_uav_ir_cam/dataset/2)
+- [Maximoffs_YOLO](https://universe.roboflow.com/maximoffs-space/yolo-project-eitlm/dataset/1)
+- [batul_Uav](https://universe.roboflow.com/batul-7wzxp/uav-gl6qt/dataset/1)
+- [TFNet_Drone](https://universe.roboflow.com/tfnet-night-vision/drone-dw0qv/dataset/1)
+- [TFNet_Plane](https://universe.roboflow.com/tfnet-night-vision/plane-lvnh3/dataset/2)
+- [TFNet_helicopter](https://universe.roboflow.com/tfnet-night-vision/helocopter/dataset/1)
+- [TFNet_bird](https://universe.roboflow.com/tfnet-night-vision/bird-zrvw0/dataset/1)
+- [Ghada_AirVehicles](https://universe.roboflow.com/ghada-34ysy/air-vehicles/dataset/1)
+- [NguynQbyt_ThermalDrone](https://universe.roboflow.com/nguyn-quyt/thermal-drone/dataset/2)
+- [TFNet_Mui](https://universe.roboflow.com/tfnet-night-vision/mul/dataset/4)
+- Infrared video frames from the [Drone Detection Dataset](https://doi.org/10.5281/zenodo.5500576) by Svanström et al. (CC BY 4.0)
+
+---
+
 ## Project Structure
 
 ```
