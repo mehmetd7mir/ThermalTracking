@@ -1,0 +1,11 @@
+path: ../datasets/roboflow
+
+train: train/images
+val: valid/images
+test: test/images
+
+names: 
+  0: Airplane
+  1: Bird
+  2: Drone
+  3: Helicopter
